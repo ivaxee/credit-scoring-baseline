@@ -1,0 +1,26 @@
+name: Build article PDF
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Compile with XeLaTeX
+        uses: xu-cheng/latex-action@v3
+        with:
+          root_file: article.tex
+          latexmk_use_xelatex: true
+          args: -pdf -file-line-error -halt-on-error -interaction=nonstopmode
+      - name: Upload article PDF
+        uses: actions/upload-artifact@v4
+        with:
+          name: credit-risk-article-pdf
+          path: article.pdf
+          if-no-files-found: error
