@@ -1,26 +1,53 @@
 name: Build article PDF
+
 on:
   push:
-    branches: [main, master]
+    branches: [main]
   pull_request:
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
-  build:
-    runs-on: ubuntu-latest
+  article:
+    runs-on: windows-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-      - name: Compile with XeLaTeX
-        uses: xu-cheng/latex-action@v3
+      - uses: actions/checkout@v5
         with:
-          root_file: article.tex
-          latexmk_use_xelatex: true
-          args: -pdf -file-line-error -halt-on-error -interaction=nonstopmode
-      - name: Upload article PDF
-        uses: actions/upload-artifact@v4
+          persist-credentials: false
+      - uses: wtfjoke/setup-tectonic@v4
         with:
-          name: credit-risk-article-pdf
-          path: article.pdf
+          tectonic-version: "0.17.0"
+      - name: Compile article
+        shell: bash
+        run: |
+          mkdir -p build
+          tectonic --keep-logs -o build article.tex
+          test -s build/article.pdf
+          if grep -E 'Missing character:|There were undefined references|Overfull .[hv]box' build/article.log; then
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: article
+          path: build/article.pdf
           if-no-files-found: error
+
+  release:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: article
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: article
+      - name: Publish article.pdf
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "article-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" article.pdf \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "Статья · ${GITHUB_SHA:0:7}" --notes "PDF из исходного файла article.tex."
