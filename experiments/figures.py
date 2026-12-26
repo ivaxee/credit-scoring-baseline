@@ -45,8 +45,9 @@ def thresholds():
         value = data['cost'][k]
         ax.vlines(point, 0, value, lw=.75, color='#747f86', linestyles='--')
         ax.scatter(point, value, color=NAVY, s=22, zorder=5, edgecolor='white', linewidth=.55)
-        ax.text(point-.005, value+offset, f'{caption} → {value:.0f}', ha='center',
-                fontsize=7.6, color=NAVY, fontweight='bold')
+        ax.text(point-.005, value+offset, f'Порог {caption}', ha='center',
+                fontsize=7.6, color=NAVY, fontweight='bold',
+                bbox=dict(facecolor='white', edgecolor='none', pad=.5))
     ax.legend(loc='lower center', bbox_to_anchor=(.5, 1.01), ncol=3, borderaxespad=0,
               handlelength=1.6, handletextpad=.45, columnspacing=.94, fontsize=7.5, frameon=False)
     save(fig, ax, 'thresholds.pdf')

@@ -92,6 +92,16 @@ def strategies(p, q):
     return dict(half=p >= .5, threshold=p >= 1 / (1 + COST), weighted=q >= .5)
 
 
+def risk_groups(y, p):
+    """Границы групп совпадают с двумя порогами из статьи."""
+    groups = np.searchsorted([1 / (1 + COST), .5], p, side='right')
+    for i, label in enumerate(('low', 'middle', 'high')):
+        mask = groups == i
+        if mask.any():
+            yield dict(group=label, count=mask.sum(), bad=y[mask].sum(),
+                       predicted=p[mask].mean(), observed=y[mask].mean())
+
+
 def paired_bootstrap(y, flags):
     """Бутстреп с сохранением числа наблюдений каждого класса и общих индексов."""
     rng = np.random.default_rng(42)
@@ -130,6 +140,7 @@ def main():
         calibration.append(dict(estimate=label, mean=estimate.mean(),
                                 brier=np.mean((estimate - y)**2)))
     write_csv('probabilities.csv', calibration)
+    write_csv('risk_groups.csv', list(risk_groups(y, p)))
     write_csv('predictions.csv', [dict(row=i + 1, y=target[i], p=a, q=b) for i, a, b in zip(test, p, q)])
     write_csv('thresholds.csv', [dict(threshold=t, **stats(y, p >= t))
                                  for t in sorted(set(np.arange(101) / 100) | {1 / (1 + COST)})])

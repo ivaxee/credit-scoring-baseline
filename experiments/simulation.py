@@ -1,7 +1,10 @@
-"""Модельные данные с известным условным риском. Запускать после experiment.py."""
+"""Модельные данные с известным условным риском."""
+from io import StringIO
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+
 import numpy as np
 
-from experiment import COST, RESULTS, write_csv
+from experiment import COST, RESULTS, ROOT, write_csv
 from logistic import fit, sigmoid
 
 
@@ -26,16 +29,30 @@ def compare(X, y, T, risk):
                 excess_weighted=excess(b))
 
 
+def export_samples(samples):
+    """Сохранить общий контроль и первую пару обучающих выборок каждого размера."""
+    with ZipFile(ROOT / 'synthetic.zip', 'w') as archive:
+        for name, (header, values) in samples.items():
+            buf = StringIO()
+            np.savetxt(buf, values, delimiter=',', header=header, comments='', fmt='%.17g')
+            archive.writestr(ZipInfo(name), buf.getvalue(), compress_type=ZIP_DEFLATED)
+
+
 def main():
     RESULTS.mkdir(exist_ok=True)
     rng = np.random.default_rng(202612)
     T, linear_test, nonlinear_test = population(rng, 50_000)
+    samples = {'control.csv': ('x1,x2,p_linear,p_quadratic',
+                               np.column_stack((T[:, 1:3], linear_test, nonlinear_test)))}
     stats, full = [], []
     for n in (500, 20_000):
         by_case = {'linear': [], 'omitted': [], 'included': []}
         for rep in range(100):
             X, p, r = population(rng, n)
             u = rng.random(n)
+            if rep == 0:
+                samples[f'train_{n}.csv'] = ('x1,x2,y_linear,y_quadratic',
+                                            np.column_stack((X[:, 1:3], u < p, u < r)))
             for name, cols, y, risk in (
                 ('linear', 3, u < p, linear_test),
                 ('omitted', 3, u < r, nonlinear_test),
@@ -49,6 +66,7 @@ def main():
             stats.append(dict(n=n, case=name, **means))
     write_csv("simulation_runs.csv", full)
     write_csv("simulation.csv", stats)
+    export_samples(samples)
 
 
 if __name__ == "__main__":

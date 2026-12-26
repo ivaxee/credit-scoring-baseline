@@ -1,0 +1,4 @@
+group,count,bad,predicted,observed
+low,100,6,0.083258,0.06
+middle,120,30,0.32090066,0.25
+high,80,54,0.64328442,0.675

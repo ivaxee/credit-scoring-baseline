@@ -1,6 +1,6 @@
 import unittest
 import numpy as np
-from experiment import auc, encode, losses, split, stats, strategies
+from experiment import auc, encode, losses, risk_groups, split, stats, strategies
 
 
 class ExperimentTests(unittest.TestCase):
@@ -36,3 +36,11 @@ class ExperimentTests(unittest.TestCase):
         rules = strategies(p, q)
         np.testing.assert_array_equal(rules['threshold'], [False, True, True, True, True])
         np.testing.assert_array_equal(rules['threshold'], rules['weighted'])
+
+    def test_risk_groups_at_cutoffs(self):
+        y = np.array([0, 0, 1, 1])
+        p = np.array([.1, 1 / 6, .3, .5])
+        groups = list(risk_groups(y, p))
+        self.assertEqual([r['count'] for r in groups], [1, 2, 1])
+        self.assertEqual([r['observed'] for r in groups], [0, .5, 1])
+        self.assertAlmostEqual(groups[1]['predicted'], (1 / 6 + .3) / 2)
