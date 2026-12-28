@@ -145,14 +145,19 @@ def main():
     write_csv('thresholds.csv', [dict(threshold=t, **stats(y, p >= t))
                                  for t in sorted(set(np.arange(101) / 100) | {1 / (1 + COST)})])
 
-    runs = []
+    runs, decisions = [], []
     for seed in range(SEED + 1, SEED + 1 + REPEATS):
         index, p, q = scores(rows, target, seed)
         rules = strategies(p, q)
+        for k, row in enumerate(index):
+            decisions.append(dict(seed=seed, row=row + 1, y=target[row], p=p[k], q=q[k],
+                                  threshold=int(rules['threshold'][k]),
+                                  weighted=int(rules['weighted'][k])))
         costs = {k: losses(target[index], v).sum() for k, v in rules.items()}
         runs.append(dict(seed=seed, **costs, disagreements=(rules['threshold'] != rules['weighted']).sum(),
                          auc=auc(target[index], p), weighted_auc=auc(target[index], q)))
     write_csv('repeats.csv', runs)
+    write_csv('repeat_decisions.csv', decisions)
 
 
 if __name__ == '__main__':
